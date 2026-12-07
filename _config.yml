@@ -1,0 +1,3 @@
+theme: jekyll-theme-minimal
+title: LLM inference benchmarks on dual R9700
+description: Detailed benchmarking against different inference engines, open weight models and quants with all supported ctx sizes only on dual R9700 AI Pro cards
