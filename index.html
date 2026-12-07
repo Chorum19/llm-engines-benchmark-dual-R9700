@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LLM inference benchmark summary</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #ffffff;
+      --fg: #1f2328;
+      --muted: #57606a;
+      --card: #f6f8fa;
+      --line: #d0d7de;
+      --shadow: 0 1px 3px rgba(0,0,0,0.10);
+      --provisional: #9aa3ad;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1117;
+        --fg: #e6edf3;
+        --muted: #9ba4ad;
+        --card: #161b22;
+        --line: #30363d;
+        --shadow: none;
+      }
+    }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--fg); margin: 0; }
+    main { max-width: 900px; margin: 0 auto; padding: 20px 16px 40px; }
+    h1 { margin-top: 0; }
+    a { color: #2f6feb; }
+    .intro, .how, .short, .next, .glossary { margin: 18px 0 26px; }
+    .steps { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 12px; }
+    .step { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; box-shadow: var(--shadow); font-size: 0.95rem; }
+    .arrow { color: var(--muted); font-weight: 600; }
+    .model { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 14px 0; background: var(--card); box-shadow: var(--shadow); }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+    .role-card { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+    .role-card.provisional { border-color: var(--provisional); color: var(--muted); }
+    .role-card h4 { margin: 0 0 6px; font-size: 1rem; }
+    .role-card .setup { margin: 0 0 8px; font-size: 0.88rem; color: var(--muted); }
+    .role-card .metric { margin: 0 0 6px; font-size: 1.05rem; font-weight: 700; }
+    .role-card .why { margin: 0; font-size: 0.9rem; }
+    .hold { padding: 10px; border-left: 4px solid #d1242f; background: rgba(209,36,47,0.08); border-radius: 6px; }
+    .notice { padding: 10px; border-left: 4px solid #2f6feb; background: rgba(47,111,235,0.08); border-radius: 6px; }
+    .charts { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 8px 0 14px; }
+    .chart { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+    .chart h4 { margin: 0 0 8px; }
+    .chart-row { display: grid; grid-template-columns: 160px 1fr 120px; gap: 8px; align-items: center; margin: 4px 0; }
+    .chart-label { font-size: 0.88rem; }
+    .bar { height: 12px; border-radius: 999px; background: rgba(99,110,123,0.20); overflow: hidden; }
+    .bar .fill { height: 100%; border-radius: inherit; }
+    .bar.provisional .fill { background: var(--provisional) !important; }
+    .chart-value { text-align: right; font-size: 0.88rem; }
+    .chart-note { margin: 0 0 6px 168px; font-size: 0.8rem; color: var(--muted); }
+    .chart-foot { margin: 6px 0 0; font-size: 0.82rem; color: var(--muted); }
+    .tag { border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; font-size: 0.75rem; }
+    .tag.winner { border-color: #2f6feb; }
+    ul { margin-top: 8px; }
+    .small { color: var(--muted); font-size: 0.9rem; }
+    @media print {
+      a { color: inherit; }
+      .model, .step, .role-card, .chart { box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>LLM inference benchmark summary</h1>
+      <p class="small">Technical details: <a href="report.html">report.html</a></p>
+    </header>
+
+    <section class="intro">
+      <h2>What this is</h2>
+      <p>
+        This page summarizes tests on 2× AMD Radeon AI PRO R9700, 32 GB each. Models tested: Inkling-2-Mini, Qwen3.8-27B, Qwen4-35B-A3B. Engines tested: Radiance, llama.cpp (Vulkan), llama.cpp (ROCm), vLLM. Testing dates: 5–7 December 2026.
+      </p>
+    </section>
+
+    <section class="how">
+      <h2>How we tested</h2>
+      <div class="steps" aria-label="How we tested">
+        <div class="step">Set up the machine</div><div class="arrow">&rarr;</div>
+        <div class="step">Download the models</div><div class="arrow">&rarr;</div>
+        <div class="step">Run each engine with each model</div><div class="arrow">&rarr;</div>
+        <div class="step">Quality gates (errors, length, thinking leak)</div><div class="arrow">&rarr;</div>
+        <div class="step">Concurrency sweep</div><div class="arrow">&rarr;</div>
+        <div class="step">Single-stream</div><div class="arrow">&rarr;</div>
+        <div class="step">Long-context (needle-in-a-haystack)</div><div class="arrow">&rarr;</div>
+        <div class="step">Compare</div>
+      </div>
+      <p>
+        We recorded 73 runs across 3 models and 4 engines. Total test time was about 21.2 hours. 7 runs were repeated after interruptions or setup fixes.
+      </p>
+    </section>
+
+    <section class="short">
+      <h2>The short answer</h2>
+      
+            <section class="model" id="model-Inkling-2-Mini">
+              <h3>Inkling-2-Mini</h3>
+              <div class="cards"><p class="hold">Results on hold: reasoning tokens kept leaking into the output (thinking leak). We'll adjust settings and re-run.</p>
+                <article class="role-card provisional">
+                  <h4>Best for many concurrent requests</h4>
+                  <p class="setup">Radiance, IQ4R-V4, replica per GPU, KV cache i8</p>
+                  <p class="metric">947 tok/s at 32 concurrent requests</p>
+                  <p class="why">Fast throughput was measured, but this setup is still provisional.</p>
+                </article>
+                
+                <article class="role-card provisional">
+                  <h4>Best for single-stream</h4>
+                  <p class="setup">Radiance, IQ4R-V4, TP=2 (2 GPUs), KV cache i8</p>
+                  <p class="metric">174 tok/s per user; TTFT 0.11 s</p>
+                  <p class="why">Single-stream speed looks good, but this setup is still provisional.</p>
+                </article>
+                </div>
+              <h4>Speed at a glance</h4>
+              <div class="charts"><div class="chart"><h4>Concurrency sweep: aggregate output tok/s</h4><div class="chart-rows">
+            <div class="chart-row">
+              <div class="chart-label">Radiance</div>
+              <div class="bar provisional"><div class="fill" style="width:100.0%;background:#9aa3ad;"></div></div>
+              <div class="chart-value">947 tok/s at 32 concurrent requests</div>
+            </div>
+            <div class="chart-note">IQ4R-V4, replica per GPU, KV cache i8 <span class="tag">provisional</span> <span class="tag winner">winner</span></div>
+            
+            <div class="chart-row">
+              <div class="chart-label">llama.cpp (Vulkan)</div>
+              <div class="bar provisional"><div class="fill" style="width:48.5%;background:#9aa3ad;"></div></div>
+              <div class="chart-value">338 tok/s at 32 concurrent requests</div>
+            </div>
+            <div class="chart-note">IQ4_NL, replica per GPU, KV cache f16 (default) <span class="tag">provisional</span></div>
+            
+            <div class="chart-row">
+              <div class="chart-label">llama.cpp (ROCm)</div>
+              <div class="bar provisional"><div class="fill" style="width:27.4%;background:#9aa3ad;"></div></div>
+              <div class="chart-value">87.5 tok/s at 4 concurrent requests</div>
+            </div>
+            <div class="chart-note">IQ4_NL, replica per GPU, KV cache f16 (default) <span class="tag">provisional</span></div>
+            <p class="chart-foot">Higher is better.</p></div></div><div class="chart"><h4>Single-stream: decode tok/s per user</h4><div class="chart-rows">
+            <div class="chart-row">
+              <div class="chart-label">Radiance</div>
+              <div class="bar provisional"><div class="fill" style="width:100.0%;background:#9aa3ad;"></div></div>
+              <div class="chart-value">174 tok/s per user; TTFT 0.11 s</div>
+            </div>
+            <div class="chart-note">IQ4R-V4, TP=2 (2 GPUs), KV cache i8 <span class="tag">provisional</span> <span class="tag winner">winner</span></div>
+            
+            <div class="chart-row">
+              <div class="chart-label">llama.cpp (Vulkan)</div>
+              <div class="bar provisional"><div class="fill" style="width:50.8%;background:#9aa3ad;"></div></div>
+              <div class="chart-value">66.9 tok/s per user; TTFT 0.51 s</div>
+            </div>
+            <div class="chart-note">IQ4_NL, single GPU, KV cache f16 (default) <span class="tag">provisional</span></div>
+            
+            <div class="chart-row">
+              <div class="chart-label">llama.cpp (ROCm)</div>
+              <div class="bar provisional"><div class="fill" style="width:46.6%;background:#9aa3ad;"></div></div>
+              <div class="chart-value">57.7 tok/s per user; TTFT 1.18 s</div>
+            </div>
+            <div class="chart-note">IQ4_NL, single GPU, KV cache f16 (default) <span class="tag">provisional</span></div>
+            <p class="chart-foot">Higher is better.</p></div></div></div>
+              <h4>Things to know</h4>
+              <ul><li>Speculative decoding on Radiance: 36% acceptance, 1.36× speedup vs baseline.</li><li>Speculative decoding (DFlash2) on llama.cpp (Vulkan): 24% acceptance, 1.06× speedup vs baseline.</li><li>Speculative decoding (DSpark) on llama.cpp (ROCm): 42% acceptance, 0.98× speedup vs baseline.</li><li>In llama.cpp (ROCm), throughput plateaus beyond concurrency 4.</li><li>Some runs showed reasoning tokens leaking into the output (thinking leak).</li><li>In llama.cpp (Vulkan), throughput plateaus beyond concurrency 16.</li><li>In llama.cpp (Vulkan), throughput plateaus beyond concurrency 2.</li></ul>
+              <h4>What we couldn't test</h4>
+              <ul><li>vLLM is not available on this machine yet.</li><li>vLLM (experimental) is not available on this machine yet.</li><li>Some long-context setups exceed available VRAM.</li><li>Some long-context setups are blocked by current engine support.</li></ul>
+            </section>
+            
+            <section class="model" id="model-Qwen3-8-27B">
+              <h3>Qwen3.8-27B</h3>
+              <div class="cards">
+                <article class="role-card">
+                  <h4>Best for many concurrent requests</h4>
+                  <p class="setup">Radiance, IQ8R-DFLASH, TP=2 (2 GPUs), KV cache i8</p>
+                  <p class="metric">488 tok/s at 32 concurrent requests</p>
+                  <p class="why">Highest aggregate output in the concurrency sweep among setups that passed quality gates.</p>
+                </article>
+                
+                <article class="role-card">
+                  <h4>Best for single-stream</h4>
+                  <p class="setup">Radiance, IQ8R-DFLASH, TP=2 (2 GPUs), KV cache i8</p>
+                  <p class="metric">118 tok/s per user; TTFT 1.2 s</p>
+                  <p class="why">Lowest single-stream TPOT among setups that passed quality gates.</p>
+                </article>
+                
+                <article class="role-card">
+                  <h4>Best for long context</h4>
+                  <p class="setup">Radiance, iq4r-v4, TP=2 (2 GPUs), KV cache i8</p>
+                  <p class="metric">TTFT 118 s at 236K-token context; prefill 1.99K tok/s</p>
+                  <p class="why">Best long-context result with a passing needle check.</p>
+                </article>
+                </div>
+              <h4>Speed at a glance</h4>
+              <div class="charts"><div class="chart"><h4>Concurrency sweep: aggregate output tok/s</h4><div class="chart-rows">
+            <div class="chart-row">
+              <div class="chart-label">Radiance</div>
+              <div class="bar"><div class="fill" style="width:100.0%;background:#2f6feb;"></div></div>
+              <div class="chart-value">488 tok/s at 32 concurrent requests</div>
+            </div>
+            <div class="chart-note">IQ8R-DFLASH, TP=2 (2 GPUs), KV cache i8 <span class="tag winner">winner</span></div>
+            
+            <div class="chart-row">
+              <div class="chart-label">vLLM</div>
+              <div class="bar"><div class="fill" style="width:87.8%;background:#2b8a3e;"></div></div>
+              <div class="chart-value">414 tok/s at 32 concurrent requests</div>
+            </div>
+            <div class="chart-note">FP8, TP=2 (2 GPUs), KV cache fp8</div>
+            
+            <div class="chart-row">
+              <div class="chart-label">llama.cpp (ROCm)</div>
+              <div class="bar"><div class="fill" style="width:54.5%;background:#f76707;"></div></div>
+              <div class="chart-value">211 tok/s at 32 concurrent requests</div>
+            </div>
+            <div class="chart-note">Q8_0, layer split across 2 GPUs, KV cache f16 (default)</div>
+            
+            <div class="chart-row">
+              <div class="chart-label">llama.cpp (Vulkan)</div>
+              <div class="bar"><div class="fill" style="width:42.4%;background:#f59f00;"></div></div>
+              <div class="chart-value">137 tok/s at 32 concurrent requests</div>
+            </div>
+            <div class="chart-note">Q8_0, layer split across 2 GPUs, KV cache f16 (default)</div>
+            <p class="chart-foot">Higher is better.</p></div></div><div class="chart"><h4>Single-stream: decode tok/s per user</h4><div class="chart-rows">
+            <div class="chart-row">
+              <div class="chart-label">Radiance</div>
+              <div class="bar"><div class="fill" style="width:100.0%;background:#2f6feb;"></div></div>
+              <div class="chart-value">118 tok/s per user; TTFT 1.2 s</div>
+            </div>
+            <div class="chart-note">IQ8R-DFLASH, TP=2 (2 GPUs), KV cache i8 <span class="tag winner">winner</span></div>
+            
+            <div class="chart-row">
+              <div class="chart-label">vLLM</div>
+              <div class="bar"><div class="fill" style="width:62.0%;background:#2b8a3e;"></div></div>
+              <div class="chart-value">62 tok/s per user; TTFT 1.54 s</div>
+            </div>
+            <div class="chart-note">FP8, TP=2 (2 GPUs), KV cache fp8</div>
+            
+            <div class="chart-row">
+              <div class="chart-label">llama.cpp (ROCm)</div>
+              <div class="bar"><div class="fill" style="width:40.4%;background:#f76707;"></div></div>
+              <div class="chart-value">30.1 tok/s per user; TTFT 0.58 s</div>
+            </div>
+            <div class="chart-note">Q8_0, layer split across 2 GPUs, KV cache f16 (default)</div>
+            
+            <div class="chart-row">
+              <div class="chart-label">llama.cpp (Vulkan)</div>
+              <div class="bar"><div class="fill" style="width:40.3%;background:#f59f00;"></div></div>
+              <div class="chart-value">30.1 tok/s per user; TTFT 3.33 s</div>
+            </div>
+            <div class="chart-note">Q8_0, layer split across 2 GPUs, KV cache f16 (default)</div>
+            <p class="chart-foot">Higher is better.</p></div></div><div class="chart"><h4>Long context: TTFT at max tested context</h4><div class="chart-rows">
+            <div class="chart-row">
+              <div class="chart-label">Radiance</div>
+              <div class="bar"><div class="fill" style="width:100.0%;background:#2f6feb;"></div></div>
+              <div class="chart-value">TTFT 118 s at 236K-token context; prefill 1.99K tok/s</div>
+            </div>
+            <div class="chart-note">iq4r-v4, TP=2 (2 GPUs), KV cache i8 <span class="tag winner">winner</span></div>
+            
+            <div class="chart-row">
+              <div class="chart-label">llama.cpp (ROCm)</div>
+              <div class="bar"><div class="fill" style="width:69.0%;background:#f76707;"></div></div>
+              <div class="chart-value">TTFT 193 s at 236K-token context; prefill 1.22K tok/s</div>
+            </div>
+            <div class="chart-note">Q8_0, layer split across 2 GPUs, KV cache q8_0</div>
+            
+            <div class="chart-row">
+              <div class="chart-label">vLLM</div>
+              <div class="bar"><div class="fill" style="width:68.1%;background:#2b8a3e;"></div></div>
+              <div class="chart-value">TTFT 197 s at 236K-token context; prefill 1.2K tok/s</div>
+            </div>
+            <div class="chart-note">FP8, TP=2 (2 GPUs), KV cache fp8</div>
+            
+            <div class="chart-row">
+              <div class="chart-label">llama.cpp (Vulkan)</div>
+              <div class="bar"><div class="fill" style="width:62.9%;background:#f59f00;"></div></div>
+              <div class="chart-value">TTFT 220 s at 236K-token context; prefill 1.07K tok/s</div>
+            </div>
+            <div class="chart-note">Q4_K_M, layer split across 2 GPUs, KV cache q8_0</div>
+            <p class="chart-foot">Lower is better.</p></div></div></div>
+              <h4>Things to know</h4>
+              <ul><li>Speculative decoding on Radiance: 28% acceptance, 1.79× speedup vs baseline.</li><li>Speculative decoding (MTP) on llama.cpp (Vulkan): 79% acceptance.</li><li>Speculative decoding (MTP) on llama.cpp (ROCm): 79% acceptance.</li><li>Speculative decoding (MTP) on vLLM: 57% acceptance, 1.62× speedup vs baseline.</li><li>In llama.cpp (ROCm), throughput plateaus beyond concurrency 4.</li><li>In llama.cpp (ROCm), throughput plateaus beyond concurrency 6.</li><li>In llama.cpp (Vulkan), throughput plateaus beyond concurrency 4.</li></ul>
+              <h4>What we couldn't test</h4>
+              <ul><li>vLLM (experimental) is not available on this machine yet.</li><li>Some long-context setups exceed available VRAM.</li><li>Some long-context setups are blocked by current engine support.</li></ul>
+            </section>
+            
+            <section class="model" id="model-Qwen4-35B-A3B">
+              <h3>Qwen4-35B-A3B</h3>
+              <div class="cards">
+                <article class="role-card">
+                  <h4>Best for many concurrent requests</h4>
+                  <p class="setup">Radiance, IQ8R-DF2, TP=2 (2 GPUs), KV cache i8</p>
+                  <p class="metric">1.1K tok/s at 32 concurrent requests</p>
+                  <p class="why">Highest aggregate output in the concurrency sweep among setups that passed quality gates.</p>
+                </article>
+                
+                <article class="role-card">
+                  <h4>Best for single-stream</h4>
+                  <p class="setup">Radiance, IQ8R-DF2, TP=2 (2 GPUs), KV cache i8</p>
+                  <p class="metric">248 tok/s per user; TTFT 0.07 s</p>
+                  <p class="why">Lowest single-stream TPOT among setups that passed quality gates.</p>
+                </article>
+                </div>
+              <h4>Speed at a glance</h4>
+              <div class="charts"><div class="chart"><h4>Concurrency sweep: aggregate output tok/s</h4><div class="chart-rows">
+            <div class="chart-row">
+              <div class="chart-label">Radiance</div>
+              <div class="bar"><div class="fill" style="width:100.0%;background:#2f6feb;"></div></div>
+              <div class="chart-value">1.1K tok/s at 32 concurrent requests</div>
+            </div>
+            <div class="chart-note">IQ8R-DF2, TP=2 (2 GPUs), KV cache i8 <span class="tag winner">winner</span></div>
+            
+            <div class="chart-row">
+              <div class="chart-label">llama.cpp (ROCm)</div>
+              <div class="bar"><div class="fill" style="width:45.1%;background:#f76707;"></div></div>
+              <div class="chart-value">344 tok/s at 32 concurrent requests</div>
+            </div>
+            <div class="chart-note">Q4_K_M, layer split across 2 GPUs, KV cache f16 (default)</div>
+            
+            <div class="chart-row">
+              <div class="chart-label">llama.cpp (Vulkan)</div>
+              <div class="bar"><div class="fill" style="width:37.0%;background:#f59f00;"></div></div>
+              <div class="chart-value">233 tok/s at 32 concurrent requests</div>
+            </div>
+            <div class="chart-note">Q8_0, layer split across 2 GPUs, KV cache f16 (default)</div>
+            <p class="chart-foot">Higher is better.</p></div></div><div class="chart"><h4>Single-stream: decode tok/s per user</h4><div class="chart-rows">
+            <div class="chart-row">
+              <div class="chart-label">Radiance</div>
+              <div class="bar"><div class="fill" style="width:100.0%;background:#2f6feb;"></div></div>
+              <div class="chart-value">248 tok/s per user; TTFT 0.07 s</div>
+            </div>
+            <div class="chart-note">IQ8R-DF2, TP=2 (2 GPUs), KV cache i8 <span class="tag winner">winner</span></div>
+            
+            <div class="chart-row">
+              <div class="chart-label">llama.cpp (Vulkan)</div>
+              <div class="bar"><div class="fill" style="width:44.9%;background:#f59f00;"></div></div>
+              <div class="chart-value">77.3 tok/s per user; TTFT 0.43 s</div>
+            </div>
+            <div class="chart-note">Q4_K_M, layer split across 2 GPUs, KV cache f16 (default)</div>
+            
+            <div class="chart-row">
+              <div class="chart-label">llama.cpp (ROCm)</div>
+              <div class="bar"><div class="fill" style="width:43.5%;background:#f76707;"></div></div>
+              <div class="chart-value">73.1 tok/s per user; TTFT 0.3 s</div>
+            </div>
+            <div class="chart-note">Q4_K_M, layer split across 2 GPUs, KV cache f16 (default)</div>
+            <p class="chart-foot">Higher is better.</p></div></div></div>
+              <h4>Things to know</h4>
+              <ul><li>Speculative decoding on Radiance: 40% acceptance, 1.25× speedup vs baseline.</li><li>Speculative decoding (MTP) on llama.cpp (Vulkan): 73% acceptance, 1.02× speedup vs baseline.</li><li>Speculative decoding (MTP) on llama.cpp (ROCm): 72% acceptance, 1.15× speedup vs baseline.</li><li>In llama.cpp (Vulkan), throughput plateaus beyond concurrency 16.</li><li>In llama.cpp (Vulkan), throughput plateaus beyond concurrency 2.</li><li>In Radiance, VRAM was not released cleanly after a run.</li></ul>
+              <h4>What we couldn't test</h4>
+              <ul><li>vLLM is not available on this machine yet.</li><li>vLLM (experimental) has an experimental setup that was not run yet.</li><li>Some long-context setups exceed available VRAM.</li><li>Some long-context setups are blocked by current engine support.</li></ul>
+            </section>
+            
+    </section>
+
+    <section class="next">
+      <h2>Next steps</h2>
+      <ul><li>Re-run 7 runs after interruptions or setup fixes.</li><li>Run 1 experimental setup that is still pending.</li><li>Fix thinking leak and re-run: Inkling-2-Mini.</li><li>Track engine support updates and re-run blocked model/engine pairs.</li></ul>
+    </section>
+
+    <section class="glossary">
+      <h2>Glossary</h2>
+      <ul>
+        <li><strong>provisional</strong>: this setup still failed at least one quality gate.</li>
+        <li><strong>results on hold</strong>: thinking leak was seen, so conclusions are paused pending re-run.</li>
+        <li><strong>needle check</strong>: long-context needle-in-a-haystack pass/fail check.</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
