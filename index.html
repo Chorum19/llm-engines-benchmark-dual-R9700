@@ -1,368 +1,170 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>LLM inference benchmark summary</title>
-  <style>
-    :root {
-      color-scheme: light dark;
-      --bg: #ffffff;
-      --fg: #1f2328;
-      --muted: #57606a;
-      --card: #f6f8fa;
-      --line: #d0d7de;
-      --shadow: 0 1px 3px rgba(0,0,0,0.10);
-      --provisional: #9aa3ad;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0d1117;
-        --fg: #e6edf3;
-        --muted: #9ba4ad;
-        --card: #161b22;
-        --line: #30363d;
-        --shadow: none;
-      }
-    }
-    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--fg); margin: 0; }
-    main { max-width: 900px; margin: 0 auto; padding: 20px 16px 40px; }
-    h1 { margin-top: 0; }
-    a { color: #2f6feb; }
-    .intro, .how, .short, .next, .glossary { margin: 18px 0 26px; }
-    .steps { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 12px; }
-    .step { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; box-shadow: var(--shadow); font-size: 0.95rem; }
-    .arrow { color: var(--muted); font-weight: 600; }
-    .model { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 14px 0; background: var(--card); box-shadow: var(--shadow); }
-    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 10px 0 14px; }
-    .role-card { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
-    .role-card.provisional { border-color: var(--provisional); color: var(--muted); }
-    .role-card h4 { margin: 0 0 6px; font-size: 1rem; }
-    .role-card .setup { margin: 0 0 8px; font-size: 0.88rem; color: var(--muted); }
-    .role-card .metric { margin: 0 0 6px; font-size: 1.05rem; font-weight: 700; }
-    .role-card .why { margin: 0; font-size: 0.9rem; }
-    .hold { padding: 10px; border-left: 4px solid #d1242f; background: rgba(209,36,47,0.08); border-radius: 6px; }
-    .notice { padding: 10px; border-left: 4px solid #2f6feb; background: rgba(47,111,235,0.08); border-radius: 6px; }
-    .charts { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 8px 0 14px; }
-    .chart { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
-    .chart h4 { margin: 0 0 8px; }
-    .chart-row { display: grid; grid-template-columns: 160px 1fr 120px; gap: 8px; align-items: center; margin: 4px 0; }
-    .chart-label { font-size: 0.88rem; }
-    .bar { height: 12px; border-radius: 999px; background: rgba(99,110,123,0.20); overflow: hidden; }
-    .bar .fill { height: 100%; border-radius: inherit; }
-    .bar.provisional .fill { background: var(--provisional) !important; }
-    .chart-value { text-align: right; font-size: 0.88rem; }
-    .chart-note { margin: 0 0 6px 168px; font-size: 0.8rem; color: var(--muted); }
-    .chart-foot { margin: 6px 0 0; font-size: 0.82rem; color: var(--muted); }
-    .tag { border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; font-size: 0.75rem; }
-    .tag.winner { border-color: #2f6feb; }
-    ul { margin-top: 8px; }
-    .small { color: var(--muted); font-size: 0.9rem; }
-    @media print {
-      a { color: inherit; }
-      .model, .step, .role-card, .chart { box-shadow: none; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM inference benchmark summary</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2328;--muted:#57606a;--card:#f6f8fa;--line:#d0d7de;--acc:#2f6feb;--good:#2b8a3e;--grey:#9aa3ad}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#9ba4ad;--card:#161b22;--line:#30363d;--acc:#58a6ff;--good:#3fb950}}
+body{font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg);margin:0}
+main{max-width:1000px;margin:0 auto;padding:16px 14px 36px}
+h1{margin:0 0 4px;font-size:1.5rem}
+h2{margin:24px 0 8px;font-size:1.15rem;border-bottom:1px solid var(--line);padding-bottom:4px}
+a{color:var(--acc)}
+.small,.note{color:var(--muted);font-size:.86rem}
+code{font:.82rem ui-monospace,Menlo,Consolas,monospace;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1px 4px;word-break:break-word}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+th{background:var(--card)}
+.tablewrap{overflow-x:auto}
+.tldr li{margin:3px 0}
+.best th.m{font-size:.95rem}
+.tag{border:1px solid var(--line);border-radius:99px;padding:0 6px;font-size:.74rem;color:var(--muted)}
+.hold{border-left:4px solid #d1242f;padding:4px 10px;margin:6px 0}
+.pilot{color:var(--muted)}
+.mk{display:inline-block;margin-left:5px;font-size:.78rem;border-radius:4px;padding:0 4px;background:var(--card);border:1px solid var(--line)}
+.mk.down{color:#d1242f}.mk.up{color:var(--good)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.chart{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.chart h4{margin:0 0 2px;font-size:.92rem}
+.chart .dir{margin:0 0 6px}
+.row{display:grid;grid-template-columns:minmax(110px,36%) 1fr auto;gap:6px;align-items:center;margin:3px 0;font-size:.84rem}
+.track{background:rgba(99,110,123,.2);border-radius:99px;height:11px;overflow:hidden}
+.fill{display:block;height:100%;background:var(--acc)}
+.row.best .fill{background:var(--good)}
+.row.prov .fill{background:var(--grey)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:8px 0}
+summary{cursor:pointer;font-weight:600}
+dt{font-weight:600;margin-top:6px}
+dd{margin:0 0 0 14px}
+@media (max-width:640px){
+main{padding:12px 10px 28px}
+.charts{grid-template-columns:1fr}
+.row{grid-template-columns:1fr}
+.best,.best tbody,.best tr,.best td,.best th{display:block;width:auto}
+.best thead{display:none}
+.best tr{border:1px solid var(--line);border-radius:8px;margin:6px 0;padding:2px 6px}
+.best td,.best th{border:0;padding:3px 2px}
+.best td[data-label]::before{content:attr(data-label) ": ";font-weight:600;color:var(--muted)}
+}
+@media print{a{color:inherit}details{break-inside:avoid}}
+</style>
 </head>
 <body>
-  <main>
-    <header>
-      <h1>LLM inference benchmark summary</h1>
-      <p class="small">Technical details: <a href="report.html">report.html</a></p>
-    </header>
-
-    <section class="intro">
-      <h2>What this is</h2>
-      <p>
-        This page summarizes tests on 2× AMD Radeon AI PRO R9700, 32 GB each. Models tested: Inkling-2-Mini, Qwen3.8-27B, Qwen4-35B-A3B. Engines tested: Radiance, llama.cpp (Vulkan), llama.cpp (ROCm), vLLM. Testing dates: 5–7 December 2026.
-      </p>
-    </section>
-
-    <section class="how">
-      <h2>How we tested</h2>
-      <div class="steps" aria-label="How we tested">
-        <div class="step">Set up the machine</div><div class="arrow">&rarr;</div>
-        <div class="step">Download the models</div><div class="arrow">&rarr;</div>
-        <div class="step">Run each engine with each model</div><div class="arrow">&rarr;</div>
-        <div class="step">Quality gates (errors, length, thinking leak)</div><div class="arrow">&rarr;</div>
-        <div class="step">Concurrency sweep</div><div class="arrow">&rarr;</div>
-        <div class="step">Single-stream</div><div class="arrow">&rarr;</div>
-        <div class="step">Long-context (needle-in-a-haystack)</div><div class="arrow">&rarr;</div>
-        <div class="step">Compare</div>
-      </div>
-      <p>
-        We recorded 73 runs across 3 models and 4 engines. Total test time was about 21.2 hours. 7 runs were repeated after interruptions or setup fixes.
-      </p>
-    </section>
-
-    <section class="short">
-      <h2>The short answer</h2>
-      
-            <section class="model" id="model-Inkling-2-Mini">
-              <h3>Inkling-2-Mini</h3>
-              <div class="cards"><p class="hold">Results on hold: reasoning tokens kept leaking into the output (thinking leak). We'll adjust settings and re-run.</p>
-                <article class="role-card provisional">
-                  <h4>Best for many concurrent requests</h4>
-                  <p class="setup">Radiance, IQ4R-V4, replica per GPU, KV cache i8</p>
-                  <p class="metric">947 tok/s at 32 concurrent requests</p>
-                  <p class="why">Fast throughput was measured, but this setup is still provisional.</p>
-                </article>
-                
-                <article class="role-card provisional">
-                  <h4>Best for single-stream</h4>
-                  <p class="setup">Radiance, IQ4R-V4, TP=2 (2 GPUs), KV cache i8</p>
-                  <p class="metric">174 tok/s per user; TTFT 0.11 s</p>
-                  <p class="why">Single-stream speed looks good, but this setup is still provisional.</p>
-                </article>
-                </div>
-              <h4>Speed at a glance</h4>
-              <div class="charts"><div class="chart"><h4>Concurrency sweep: aggregate output tok/s</h4><div class="chart-rows">
-            <div class="chart-row">
-              <div class="chart-label">Radiance</div>
-              <div class="bar provisional"><div class="fill" style="width:100.0%;background:#9aa3ad;"></div></div>
-              <div class="chart-value">947 tok/s at 32 concurrent requests</div>
-            </div>
-            <div class="chart-note">IQ4R-V4, replica per GPU, KV cache i8 <span class="tag">provisional</span> <span class="tag winner">winner</span></div>
-            
-            <div class="chart-row">
-              <div class="chart-label">llama.cpp (Vulkan)</div>
-              <div class="bar provisional"><div class="fill" style="width:48.5%;background:#9aa3ad;"></div></div>
-              <div class="chart-value">338 tok/s at 32 concurrent requests</div>
-            </div>
-            <div class="chart-note">IQ4_NL, replica per GPU, KV cache f16 (default) <span class="tag">provisional</span></div>
-            
-            <div class="chart-row">
-              <div class="chart-label">llama.cpp (ROCm)</div>
-              <div class="bar provisional"><div class="fill" style="width:27.4%;background:#9aa3ad;"></div></div>
-              <div class="chart-value">87.5 tok/s at 4 concurrent requests</div>
-            </div>
-            <div class="chart-note">IQ4_NL, replica per GPU, KV cache f16 (default) <span class="tag">provisional</span></div>
-            <p class="chart-foot">Higher is better.</p></div></div><div class="chart"><h4>Single-stream: decode tok/s per user</h4><div class="chart-rows">
-            <div class="chart-row">
-              <div class="chart-label">Radiance</div>
-              <div class="bar provisional"><div class="fill" style="width:100.0%;background:#9aa3ad;"></div></div>
-              <div class="chart-value">174 tok/s per user; TTFT 0.11 s</div>
-            </div>
-            <div class="chart-note">IQ4R-V4, TP=2 (2 GPUs), KV cache i8 <span class="tag">provisional</span> <span class="tag winner">winner</span></div>
-            
-            <div class="chart-row">
-              <div class="chart-label">llama.cpp (Vulkan)</div>
-              <div class="bar provisional"><div class="fill" style="width:50.8%;background:#9aa3ad;"></div></div>
-              <div class="chart-value">66.9 tok/s per user; TTFT 0.51 s</div>
-            </div>
-            <div class="chart-note">IQ4_NL, single GPU, KV cache f16 (default) <span class="tag">provisional</span></div>
-            
-            <div class="chart-row">
-              <div class="chart-label">llama.cpp (ROCm)</div>
-              <div class="bar provisional"><div class="fill" style="width:46.6%;background:#9aa3ad;"></div></div>
-              <div class="chart-value">57.7 tok/s per user; TTFT 1.18 s</div>
-            </div>
-            <div class="chart-note">IQ4_NL, single GPU, KV cache f16 (default) <span class="tag">provisional</span></div>
-            <p class="chart-foot">Higher is better.</p></div></div></div>
-              <h4>Things to know</h4>
-              <ul><li>Speculative decoding on Radiance: 36% acceptance, 1.36× speedup vs baseline.</li><li>Speculative decoding (DFlash2) on llama.cpp (Vulkan): 24% acceptance, 1.06× speedup vs baseline.</li><li>Speculative decoding (DSpark) on llama.cpp (ROCm): 42% acceptance, 0.98× speedup vs baseline.</li><li>In llama.cpp (ROCm), throughput plateaus beyond concurrency 4.</li><li>Some runs showed reasoning tokens leaking into the output (thinking leak).</li><li>In llama.cpp (Vulkan), throughput plateaus beyond concurrency 16.</li><li>In llama.cpp (Vulkan), throughput plateaus beyond concurrency 2.</li></ul>
-              <h4>What we couldn't test</h4>
-              <ul><li>vLLM is not available on this machine yet.</li><li>vLLM (experimental) is not available on this machine yet.</li><li>Some long-context setups exceed available VRAM.</li><li>Some long-context setups are blocked by current engine support.</li></ul>
-            </section>
-            
-            <section class="model" id="model-Qwen3-8-27B">
-              <h3>Qwen3.8-27B</h3>
-              <div class="cards">
-                <article class="role-card">
-                  <h4>Best for many concurrent requests</h4>
-                  <p class="setup">Radiance, IQ8R-DFLASH, TP=2 (2 GPUs), KV cache i8</p>
-                  <p class="metric">488 tok/s at 32 concurrent requests</p>
-                  <p class="why">Highest aggregate output in the concurrency sweep among setups that passed quality gates.</p>
-                </article>
-                
-                <article class="role-card">
-                  <h4>Best for single-stream</h4>
-                  <p class="setup">Radiance, IQ8R-DFLASH, TP=2 (2 GPUs), KV cache i8</p>
-                  <p class="metric">118 tok/s per user; TTFT 1.2 s</p>
-                  <p class="why">Lowest single-stream TPOT among setups that passed quality gates.</p>
-                </article>
-                
-                <article class="role-card">
-                  <h4>Best for long context</h4>
-                  <p class="setup">Radiance, iq4r-v4, TP=2 (2 GPUs), KV cache i8</p>
-                  <p class="metric">TTFT 118 s at 236K-token context; prefill 1.99K tok/s</p>
-                  <p class="why">Best long-context result with a passing needle check.</p>
-                </article>
-                </div>
-              <h4>Speed at a glance</h4>
-              <div class="charts"><div class="chart"><h4>Concurrency sweep: aggregate output tok/s</h4><div class="chart-rows">
-            <div class="chart-row">
-              <div class="chart-label">Radiance</div>
-              <div class="bar"><div class="fill" style="width:100.0%;background:#2f6feb;"></div></div>
-              <div class="chart-value">488 tok/s at 32 concurrent requests</div>
-            </div>
-            <div class="chart-note">IQ8R-DFLASH, TP=2 (2 GPUs), KV cache i8 <span class="tag winner">winner</span></div>
-            
-            <div class="chart-row">
-              <div class="chart-label">vLLM</div>
-              <div class="bar"><div class="fill" style="width:87.8%;background:#2b8a3e;"></div></div>
-              <div class="chart-value">414 tok/s at 32 concurrent requests</div>
-            </div>
-            <div class="chart-note">FP8, TP=2 (2 GPUs), KV cache fp8</div>
-            
-            <div class="chart-row">
-              <div class="chart-label">llama.cpp (ROCm)</div>
-              <div class="bar"><div class="fill" style="width:54.5%;background:#f76707;"></div></div>
-              <div class="chart-value">211 tok/s at 32 concurrent requests</div>
-            </div>
-            <div class="chart-note">Q8_0, layer split across 2 GPUs, KV cache f16 (default)</div>
-            
-            <div class="chart-row">
-              <div class="chart-label">llama.cpp (Vulkan)</div>
-              <div class="bar"><div class="fill" style="width:42.4%;background:#f59f00;"></div></div>
-              <div class="chart-value">137 tok/s at 32 concurrent requests</div>
-            </div>
-            <div class="chart-note">Q8_0, layer split across 2 GPUs, KV cache f16 (default)</div>
-            <p class="chart-foot">Higher is better.</p></div></div><div class="chart"><h4>Single-stream: decode tok/s per user</h4><div class="chart-rows">
-            <div class="chart-row">
-              <div class="chart-label">Radiance</div>
-              <div class="bar"><div class="fill" style="width:100.0%;background:#2f6feb;"></div></div>
-              <div class="chart-value">118 tok/s per user; TTFT 1.2 s</div>
-            </div>
-            <div class="chart-note">IQ8R-DFLASH, TP=2 (2 GPUs), KV cache i8 <span class="tag winner">winner</span></div>
-            
-            <div class="chart-row">
-              <div class="chart-label">vLLM</div>
-              <div class="bar"><div class="fill" style="width:62.0%;background:#2b8a3e;"></div></div>
-              <div class="chart-value">62 tok/s per user; TTFT 1.54 s</div>
-            </div>
-            <div class="chart-note">FP8, TP=2 (2 GPUs), KV cache fp8</div>
-            
-            <div class="chart-row">
-              <div class="chart-label">llama.cpp (ROCm)</div>
-              <div class="bar"><div class="fill" style="width:40.4%;background:#f76707;"></div></div>
-              <div class="chart-value">30.1 tok/s per user; TTFT 0.58 s</div>
-            </div>
-            <div class="chart-note">Q8_0, layer split across 2 GPUs, KV cache f16 (default)</div>
-            
-            <div class="chart-row">
-              <div class="chart-label">llama.cpp (Vulkan)</div>
-              <div class="bar"><div class="fill" style="width:40.3%;background:#f59f00;"></div></div>
-              <div class="chart-value">30.1 tok/s per user; TTFT 3.33 s</div>
-            </div>
-            <div class="chart-note">Q8_0, layer split across 2 GPUs, KV cache f16 (default)</div>
-            <p class="chart-foot">Higher is better.</p></div></div><div class="chart"><h4>Long context: TTFT at max tested context</h4><div class="chart-rows">
-            <div class="chart-row">
-              <div class="chart-label">Radiance</div>
-              <div class="bar"><div class="fill" style="width:100.0%;background:#2f6feb;"></div></div>
-              <div class="chart-value">TTFT 118 s at 236K-token context; prefill 1.99K tok/s</div>
-            </div>
-            <div class="chart-note">iq4r-v4, TP=2 (2 GPUs), KV cache i8 <span class="tag winner">winner</span></div>
-            
-            <div class="chart-row">
-              <div class="chart-label">llama.cpp (ROCm)</div>
-              <div class="bar"><div class="fill" style="width:69.0%;background:#f76707;"></div></div>
-              <div class="chart-value">TTFT 193 s at 236K-token context; prefill 1.22K tok/s</div>
-            </div>
-            <div class="chart-note">Q8_0, layer split across 2 GPUs, KV cache q8_0</div>
-            
-            <div class="chart-row">
-              <div class="chart-label">vLLM</div>
-              <div class="bar"><div class="fill" style="width:68.1%;background:#2b8a3e;"></div></div>
-              <div class="chart-value">TTFT 197 s at 236K-token context; prefill 1.2K tok/s</div>
-            </div>
-            <div class="chart-note">FP8, TP=2 (2 GPUs), KV cache fp8</div>
-            
-            <div class="chart-row">
-              <div class="chart-label">llama.cpp (Vulkan)</div>
-              <div class="bar"><div class="fill" style="width:62.9%;background:#f59f00;"></div></div>
-              <div class="chart-value">TTFT 220 s at 236K-token context; prefill 1.07K tok/s</div>
-            </div>
-            <div class="chart-note">Q4_K_M, layer split across 2 GPUs, KV cache q8_0</div>
-            <p class="chart-foot">Lower is better.</p></div></div></div>
-              <h4>Things to know</h4>
-              <ul><li>Speculative decoding on Radiance: 28% acceptance, 1.79× speedup vs baseline.</li><li>Speculative decoding (MTP) on llama.cpp (Vulkan): 79% acceptance.</li><li>Speculative decoding (MTP) on llama.cpp (ROCm): 79% acceptance.</li><li>Speculative decoding (MTP) on vLLM: 57% acceptance, 1.62× speedup vs baseline.</li><li>In llama.cpp (ROCm), throughput plateaus beyond concurrency 4.</li><li>In llama.cpp (ROCm), throughput plateaus beyond concurrency 6.</li><li>In llama.cpp (Vulkan), throughput plateaus beyond concurrency 4.</li></ul>
-              <h4>What we couldn't test</h4>
-              <ul><li>vLLM (experimental) is not available on this machine yet.</li><li>Some long-context setups exceed available VRAM.</li><li>Some long-context setups are blocked by current engine support.</li></ul>
-            </section>
-            
-            <section class="model" id="model-Qwen4-35B-A3B">
-              <h3>Qwen4-35B-A3B</h3>
-              <div class="cards">
-                <article class="role-card">
-                  <h4>Best for many concurrent requests</h4>
-                  <p class="setup">Radiance, IQ8R-DF2, TP=2 (2 GPUs), KV cache i8</p>
-                  <p class="metric">1.1K tok/s at 32 concurrent requests</p>
-                  <p class="why">Highest aggregate output in the concurrency sweep among setups that passed quality gates.</p>
-                </article>
-                
-                <article class="role-card">
-                  <h4>Best for single-stream</h4>
-                  <p class="setup">Radiance, IQ8R-DF2, TP=2 (2 GPUs), KV cache i8</p>
-                  <p class="metric">248 tok/s per user; TTFT 0.07 s</p>
-                  <p class="why">Lowest single-stream TPOT among setups that passed quality gates.</p>
-                </article>
-                </div>
-              <h4>Speed at a glance</h4>
-              <div class="charts"><div class="chart"><h4>Concurrency sweep: aggregate output tok/s</h4><div class="chart-rows">
-            <div class="chart-row">
-              <div class="chart-label">Radiance</div>
-              <div class="bar"><div class="fill" style="width:100.0%;background:#2f6feb;"></div></div>
-              <div class="chart-value">1.1K tok/s at 32 concurrent requests</div>
-            </div>
-            <div class="chart-note">IQ8R-DF2, TP=2 (2 GPUs), KV cache i8 <span class="tag winner">winner</span></div>
-            
-            <div class="chart-row">
-              <div class="chart-label">llama.cpp (ROCm)</div>
-              <div class="bar"><div class="fill" style="width:45.1%;background:#f76707;"></div></div>
-              <div class="chart-value">344 tok/s at 32 concurrent requests</div>
-            </div>
-            <div class="chart-note">Q4_K_M, layer split across 2 GPUs, KV cache f16 (default)</div>
-            
-            <div class="chart-row">
-              <div class="chart-label">llama.cpp (Vulkan)</div>
-              <div class="bar"><div class="fill" style="width:37.0%;background:#f59f00;"></div></div>
-              <div class="chart-value">233 tok/s at 32 concurrent requests</div>
-            </div>
-            <div class="chart-note">Q8_0, layer split across 2 GPUs, KV cache f16 (default)</div>
-            <p class="chart-foot">Higher is better.</p></div></div><div class="chart"><h4>Single-stream: decode tok/s per user</h4><div class="chart-rows">
-            <div class="chart-row">
-              <div class="chart-label">Radiance</div>
-              <div class="bar"><div class="fill" style="width:100.0%;background:#2f6feb;"></div></div>
-              <div class="chart-value">248 tok/s per user; TTFT 0.07 s</div>
-            </div>
-            <div class="chart-note">IQ8R-DF2, TP=2 (2 GPUs), KV cache i8 <span class="tag winner">winner</span></div>
-            
-            <div class="chart-row">
-              <div class="chart-label">llama.cpp (Vulkan)</div>
-              <div class="bar"><div class="fill" style="width:44.9%;background:#f59f00;"></div></div>
-              <div class="chart-value">77.3 tok/s per user; TTFT 0.43 s</div>
-            </div>
-            <div class="chart-note">Q4_K_M, layer split across 2 GPUs, KV cache f16 (default)</div>
-            
-            <div class="chart-row">
-              <div class="chart-label">llama.cpp (ROCm)</div>
-              <div class="bar"><div class="fill" style="width:43.5%;background:#f76707;"></div></div>
-              <div class="chart-value">73.1 tok/s per user; TTFT 0.3 s</div>
-            </div>
-            <div class="chart-note">Q4_K_M, layer split across 2 GPUs, KV cache f16 (default)</div>
-            <p class="chart-foot">Higher is better.</p></div></div></div>
-              <h4>Things to know</h4>
-              <ul><li>Speculative decoding on Radiance: 40% acceptance, 1.25× speedup vs baseline.</li><li>Speculative decoding (MTP) on llama.cpp (Vulkan): 73% acceptance, 1.02× speedup vs baseline.</li><li>Speculative decoding (MTP) on llama.cpp (ROCm): 72% acceptance, 1.15× speedup vs baseline.</li><li>In llama.cpp (Vulkan), throughput plateaus beyond concurrency 16.</li><li>In llama.cpp (Vulkan), throughput plateaus beyond concurrency 2.</li><li>In Radiance, VRAM was not released cleanly after a run.</li></ul>
-              <h4>What we couldn't test</h4>
-              <ul><li>vLLM is not available on this machine yet.</li><li>vLLM (experimental) has an experimental setup that was not run yet.</li><li>Some long-context setups exceed available VRAM.</li><li>Some long-context setups are blocked by current engine support.</li></ul>
-            </section>
-            
-    </section>
-
-    <section class="next">
-      <h2>Next steps</h2>
-      <ul><li>Re-run 7 runs after interruptions or setup fixes.</li><li>Run 1 experimental setup that is still pending.</li><li>Fix thinking leak and re-run: Inkling-2-Mini.</li><li>Track engine support updates and re-run blocked model/engine pairs.</li></ul>
-    </section>
-
-    <section class="glossary">
-      <h2>Glossary</h2>
-      <ul>
-        <li><strong>provisional</strong>: this setup still failed at least one quality gate.</li>
-        <li><strong>results on hold</strong>: thinking leak was seen, so conclusions are paused pending re-run.</li>
-        <li><strong>needle check</strong>: long-context needle-in-a-haystack pass/fail check.</li>
-      </ul>
-    </section>
-  </main>
+<main>
+<header>
+<h1>LLM inference benchmark summary</h1>
+<p class="small">Tested 5–9 December 2026 on 2× AMD Radeon AI PRO R9700, 32 GB each. <a href="report.html">Technical report</a> | <a href="explorer.html">Interactive explorer</a></p>
+</header>
+<h2>TL;DR</h2>
+<ul class="tldr"><li>3 models, 96 setups, 5 engines, tested 5–9 December 2026.</li><li>Inkling-2-Mini: Radiance 4-bit (IQ4R) is fastest in total throughput (909 answer tok/s at 32 users).</li><li>Inkling-2-Mini: Radiance 4-bit (IQ4R) is fastest for one user (179 tok/s).</li><li>Qwen3.8-27B: Radiance 8-bit (IQ8R) is fastest in total throughput (490 tok/s at 32 users), 18% ahead of vLLM 8-bit (FP8).</li><li>Qwen3.8-27B: Radiance 8-bit (IQ8R) is fastest for one user (118 tok/s).</li><li>Accuracy: 8-bit (FP8), 8-bit (IQ8R), 6-bit (IQ6R), 4-bit (INT4) and 4-bit (IQ4R) within noise on all 6 tasks.</li></ul>
+<h2>Best setup per model</h2>
+<div class="tablewrap"><table class="best"><thead><tr><th>Goal</th><th>Setup</th><th>Headline</th><th>Accuracy at this quant</th><th>Start</th></tr></thead><tbody><tr><th class="m" colspan="5">Inkling-2-Mini</th></tr><tr><td data-label="Goal">Most throughput</td><td data-label="Setup">Radiance · 4-bit (IQ4R) · i8 KV · one replica per GPU · spec on</td><td data-label="Headline">909 answer tok/s total at 32 users</td><td data-label="Accuracy at this quant">Maths 95% (n=250); Knowledge 81% (n=300)</td><td data-label="Start"><code>bash scripts/runbook.sh up 3.1.1</code></td></tr><tr><td data-label="Goal">Fastest for one user</td><td data-label="Setup">Radiance · 4-bit (IQ4R) · i8 KV · 2 GPUs tensor-parallel · spec on</td><td data-label="Headline">179 tok/s for one user</td><td data-label="Accuracy at this quant">Maths 95% (n=250); Knowledge 81% (n=300)</td><td data-label="Start"><code>bash scripts/runbook.sh up 3.1.3</code></td></tr><tr><td data-label="Goal">Long documents</td><td data-label="Setup">Radiance · 4-bit (IQ4R) · i8 KV · 2 GPUs tensor-parallel · spec off</td><td data-label="Headline">first token in 536 s at 944K · prefill 1.8K tok/s · decode 39.7 tok/s per user</td><td data-label="Accuracy at this quant">Maths 95% (n=250); Knowledge 81% (n=300)</td><td data-label="Start"><code>bash scripts/runbook.sh up 3.1.5</code></td></tr><tr><th class="m" colspan="5">Qwen3.8-27B</th></tr><tr><td data-label="Goal">Most throughput</td><td data-label="Setup">Radiance · 8-bit (IQ8R) · i8 KV · 2 GPUs tensor-parallel · spec on</td><td data-label="Headline">490 tok/s total at 32 users</td><td data-label="Accuracy at this quant">Maths 97% (n=250); Knowledge 80% (n=300)</td><td data-label="Start"><code>bash scripts/runbook.sh up 1.1.1</code></td></tr><tr><td data-label="Goal">Fastest for one user</td><td data-label="Setup">Radiance · 8-bit (IQ8R) · i8 KV · 2 GPUs tensor-parallel · spec on</td><td data-label="Headline">118 tok/s for one user</td><td data-label="Accuracy at this quant">Maths 97% (n=250); Knowledge 80% (n=300)</td><td data-label="Start"><code>bash scripts/runbook.sh up 1.1.3</code></td></tr><tr><td data-label="Goal">Long documents</td><td data-label="Setup">Radiance · 4-bit (IQ4R) · i8 KV · 2 GPUs tensor-parallel · spec off</td><td data-label="Headline">first token in 118 s at 236K · prefill 2.0K tok/s · decode 48.5 tok/s per user</td><td data-label="Accuracy at this quant">Maths 96% (n=250); Knowledge 79% (n=300)</td><td data-label="Start"><code>bash scripts/runbook.sh up 1.1.5</code></td></tr><tr><th class="m" colspan="5">Qwen4-35B-A3B</th></tr><tr><td data-label="Goal">Most throughput</td><td data-label="Setup">Radiance · 8-bit (IQ8R) · i8 KV · 2 GPUs tensor-parallel · spec on</td><td data-label="Headline">1.1K tok/s total at 32 users</td><td data-label="Accuracy at this quant">Maths 96% (n=250); Knowledge 81% (n=300)</td><td data-label="Start"><code>bash scripts/runbook.sh up 2.1.1</code></td></tr><tr><td data-label="Goal">Fastest for one user</td><td data-label="Setup">Radiance · 8-bit (IQ8R) · i8 KV · 2 GPUs tensor-parallel · spec on</td><td data-label="Headline">248 tok/s for one user</td><td data-label="Accuracy at this quant">Maths 96% (n=250); Knowledge 81% (n=300)</td><td data-label="Start"><code>bash scripts/runbook.sh up 2.1.3</code></td></tr><tr><td data-label="Goal">Long documents</td><td data-label="Setup">Radiance · 8-bit (IQ8R) · i8 KV · 2 GPUs tensor-parallel · spec off</td><td data-label="Headline">first token in 115 s at 944K · prefill 8.2K tok/s · decode 43.9 tok/s per user</td><td data-label="Accuracy at this quant">Maths 96% (n=250); Knowledge 81% (n=300)</td><td data-label="Start"><code>bash scripts/runbook.sh up 2.1.7</code></td></tr></tbody></table></div>
+<p class="note">Answer tok/s counts only the final answer, not the reasoning tokens.</p>
+<h2>Speed highlights</h2>
+<div class="charts"><div class="chart"><h4>Throughput · Inkling-2-Mini</h4><p class="dir small">longer is faster</p><div class="row best"><span>Radiance · 4-bit (IQ4R)</span><span class="track"><span class="fill" style="width:100.0%"></span></span><span>909 answer tok/s at 32 users</span></div></div><div class="chart"><h4>One user · Inkling-2-Mini</h4><p class="dir small">longer is faster</p><div class="row best"><span>Radiance · 4-bit (IQ4R)</span><span class="track"><span class="fill" style="width:100.0%"></span></span><span>179 tok/s</span></div></div><div class="chart"><h4>Long documents: time to first token · Inkling-2-Mini</h4><p class="dir small">shorter is faster</p><div class="row best"><span>Radiance · 4-bit (IQ4R)</span><span class="track"><span class="fill" style="width:100.0%"></span></span><span>536 s</span></div></div><div class="chart"><h4>Throughput · Qwen3.8-27B</h4><p class="dir small">longer is faster</p><div class="row best"><span>Radiance · 8-bit (IQ8R)</span><span class="track"><span class="fill" style="width:100.0%"></span></span><span>490 tok/s at 32 users</span></div><div class="row"><span>vLLM · 8-bit (FP8)</span><span class="track"><span class="fill" style="width:84.5%"></span></span><span>414 tok/s at 32 users</span></div></div><div class="chart"><h4>One user · Qwen3.8-27B</h4><p class="dir small">longer is faster</p><div class="row best"><span>Radiance · 8-bit (IQ8R)</span><span class="track"><span class="fill" style="width:100.0%"></span></span><span>118 tok/s</span></div><div class="row"><span>Radiance · 4-bit (IQ4R)</span><span class="track"><span class="fill" style="width:52.6%"></span></span><span>62.2 tok/s</span></div><div class="row"><span>vLLM · 8-bit (FP8)</span><span class="track"><span class="fill" style="width:52.5%"></span></span><span>62 tok/s</span></div><div class="row"><span>Radiance · 6-bit (IQ6R)</span><span class="track"><span class="fill" style="width:41.3%"></span></span><span>48.8 tok/s</span></div></div><div class="chart"><h4>Long documents: time to first token · Qwen3.8-27B</h4><p class="dir small">shorter is faster</p><div class="row best"><span>Radiance · 4-bit (IQ4R)</span><span class="track"><span class="fill" style="width:53.0%"></span></span><span>118 s</span></div><div class="row"><span>Radiance · 6-bit (IQ6R)</span><span class="track"><span class="fill" style="width:53.4%"></span></span><span>119 s</span></div><div class="row"><span>Radiance · 8-bit (IQ8R)</span><span class="track"><span class="fill" style="width:53.9%"></span></span><span>120 s</span></div><div class="row"><span>vLLM · 8-bit (FP8)</span><span class="track"><span class="fill" style="width:88.1%"></span></span><span>197 s</span></div></div><div class="chart"><h4>Throughput · Qwen4-35B-A3B</h4><p class="dir small">longer is faster</p><div class="row best"><span>Radiance · 8-bit (IQ8R)</span><span class="track"><span class="fill" style="width:100.0%"></span></span><span>1.1K tok/s at 32 users</span></div></div><div class="chart"><h4>One user · Qwen4-35B-A3B</h4><p class="dir small">longer is faster</p><div class="row best"><span>Radiance · 8-bit (IQ8R)</span><span class="track"><span class="fill" style="width:100.0%"></span></span><span>248 tok/s</span></div><div class="row"><span>Radiance · 4-bit (IQ4R)</span><span class="track"><span class="fill" style="width:53.0%"></span></span><span>132 tok/s</span></div><div class="row"><span>Radiance · 6-bit (IQ6R)</span><span class="track"><span class="fill" style="width:52.2%"></span></span><span>130 tok/s</span></div></div><div class="chart"><h4>Long documents: time to first token · Qwen4-35B-A3B</h4><p class="dir small">shorter is faster</p><div class="row best"><span>Radiance · 8-bit (IQ8R)</span><span class="track"><span class="fill" style="width:98.3%"></span></span><span>115 s</span></div><div class="row"><span>Radiance · 4-bit (IQ4R)</span><span class="track"><span class="fill" style="width:98.7%"></span></span><span>116 s</span></div><div class="row"><span>Radiance · 6-bit (IQ6R)</span><span class="track"><span class="fill" style="width:100.0%"></span></span><span>117 s</span></div></div></div>
+<h2>Accuracy</h2>
+<div class="tablewrap"><table><thead><tr><th>Task</th><th>Inkling-2-Mini<br>4-bit (IQ4R)</th><th>Qwen3.8-27B<br>4-bit (INT4)</th><th>Qwen3.8-27B<br>4-bit (IQ4R)</th><th>Qwen3.8-27B<br>6-bit (IQ6R)</th><th>Qwen3.8-27B<br>8-bit (FP8)</th><th>Qwen3.8-27B<br>8-bit (IQ8R)</th><th>Qwen4-35B-A3B<br>4-bit (IQ4R)</th><th>Qwen4-35B-A3B<br>6-bit (IQ6R)</th><th>Qwen4-35B-A3B<br>8-bit (IQ8R)</th></tr></thead><tbody><tr><th>Maths</th><td>95.2% (n=250)</td><td>96.8% (n=250) <span class="mk same" title="within noise of the reference">≈</span></td><td>96.4% (n=250) <span class="mk same" title="within noise of the reference">≈</span></td><td>96.8% (n=250) <span class="mk same" title="within noise of the reference">≈</span></td><td>97.2% (n=250) <span class="mk same" title="within noise of the reference">≈</span></td><td>97.2% (n=250) <span class="mk ref" title="reference for the comparison">ref</span></td><td>95.6% (n=250) <span class="mk same" title="within noise of the reference">≈</span></td><td>96.8% (n=250) <span class="mk same" title="within noise of the reference">≈</span></td><td>95.6% (n=250) <span class="mk ref" title="reference for the comparison">ref</span></td></tr><tr><th>Knowledge</th><td>81.0% (n=300)</td><td>76.3% (n=300) <span class="mk same" title="within noise of the reference">≈</span></td><td>79.0% (n=300) <span class="mk same" title="within noise of the reference">≈</span></td><td>79.0% (n=300) <span class="mk same" title="within noise of the reference">≈</span></td><td>79.3% (n=300) <span class="mk same" title="within noise of the reference">≈</span></td><td>79.7% (n=300) <span class="mk ref" title="reference for the comparison">ref</span></td><td>82.0% (n=300) <span class="mk same" title="within noise of the reference">≈</span></td><td>82.3% (n=300) <span class="mk same" title="within noise of the reference">≈</span></td><td>81.0% (n=300) <span class="mk ref" title="reference for the comparison">ref</span></td></tr><tr><th>Coding (HumanEval)</th><td>94.5% (n=164)</td><td>96.3% (n=164) <span class="mk same" title="within noise of the reference">≈</span></td><td>96.3% (n=164) <span class="mk same" title="within noise of the reference">≈</span></td><td>95.7% (n=164) <span class="mk same" title="within noise of the reference">≈</span></td><td>96.3% (n=164) <span class="mk same" title="within noise of the reference">≈</span></td><td>95.7% (n=164) <span class="mk ref" title="reference for the comparison">ref</span></td><td>93.3% (n=164) <span class="mk same" title="within noise of the reference">≈</span></td><td>94.5% (n=164) <span class="mk same" title="within noise of the reference">≈</span></td><td>93.9% (n=164) <span class="mk ref" title="reference for the comparison">ref</span></td></tr><tr><th>Bug fixing (HumanEvalFix)</th><td>93.3% (n=164)</td><td>81.1% (n=164) <span class="mk same" title="within noise of the reference">≈</span></td><td>81.7% (n=164) <span class="mk same" title="within noise of the reference">≈</span></td><td>79.9% (n=164) <span class="mk same" title="within noise of the reference">≈</span></td><td>81.7% (n=164) <span class="mk same" title="within noise of the reference">≈</span></td><td>79.3% (n=164) <span class="mk ref" title="reference for the comparison">ref</span></td><td>84.8% (n=164) <span class="mk same" title="within noise of the reference">≈</span></td><td>82.9% (n=164) <span class="mk same" title="within noise of the reference">≈</span></td><td>84.1% (n=164) <span class="mk ref" title="reference for the comparison">ref</span></td></tr><tr><th>Long-context recall (multi-needle)</th><td>100.0% (n=30)</td><td class="pilot">–</td><td>100.0% (n=30) <span class="mk same" title="within noise of the reference">≈</span></td><td class="pilot">–</td><td class="pilot">–</td><td>100.0% (n=30) <span class="mk ref" title="reference for the comparison">ref</span></td><td>96.7% (n=30) <span class="mk same" title="within noise of the reference">≈</span></td><td class="pilot">–</td><td>100.0% (n=30) <span class="mk ref" title="reference for the comparison">ref</span></td></tr><tr><th>Long-context tracking (variable chains)</th><td>33.3% (n=30)</td><td class="pilot">–</td><td>6.7% (n=30) <span class="mk same" title="within noise of the reference">≈</span></td><td class="pilot">–</td><td class="pilot">–</td><td>6.7% (n=30) <span class="mk ref" title="reference for the comparison">ref</span></td><td>66.7% (n=30) <span class="mk same" title="within noise of the reference">≈</span></td><td class="pilot">–</td><td>70.0% (n=30) <span class="mk ref" title="reference for the comparison">ref</span></td></tr></tbody></table></div><p class="note">ref = the reference setup; ≈ = within noise (gap smaller than the test can resolve, about 5.6–7.2 pp); ▼/▲ = lower/higher than the reference. Pilot runs (fewer than 30 questions) get no marker.</p><p class="note">Columns from different engines also differ in KV cache format and serving settings.</p>
+<h2>Hard suite</h2><div class="tablewrap"><table><thead><tr><th>Task</th><th>Qwen4-35B-A3B<br>6-bit (IQ6R)</th></tr></thead><tbody><tr><th>Hard knowledge (SuperGPQA)</th><td>solved 229 of 400</td></tr><tr><th>Olympiad maths (IMO-AnswerBench)</th><td>solved 88 of 250</td></tr><tr><th>Long-context multi-needle (MRCR)</th><td>solved 59 of 64 · mean score 0.92</td></tr><tr><th>Long-context graph reasoning (Graphwalks)</th><td>solved 47 of 62 · mean score 0.82</td></tr><tr><th>Long-document QA (LongBench v2)</th><td>solved 63 of 114</td></tr><tr><th>Competitive coding (LiveCodeBench)</th><td>solved 125 of 300</td></tr></tbody></table></div><p class="note">Token budget caps answers, so these are lower bounds.</p><p class="note">Not comparable with published scores.</p><p class="note">39 answers could not be compared and counted as wrong.</p><p class="note">4 quick pilot runs (fewer than 30 problems) are in report.html.</p>
+<h2>Details</h2>
+<details><summary>Tested setups</summary><div class="tablewrap"><table class="setups"><thead><tr><th>no.<th>Engine<th>Quant<th>KV cache<th>Context<th>Layout<th>Spec decoding<th>Headline</thead><tbody><tr><td>1.1.1<td rowspan="6">Radiance<td>8-bit (IQ8R)<td>i8<td>32K<td>TP=2<td>DFlash<td>489.7 tok/s
+<tr><td>1.1.3<td>8-bit (IQ8R)<td>i8<td>200K<td>TP=2<td>DFlash<td>263.6 tok/s
+<tr><td>1.1.4<td>8-bit (IQ8R)<td>i8<td>200K<td>TP=2<td>off<td>153.5 tok/s
+<tr><td>1.1.5<td>4-bit (IQ4R)<td>i8<td>256K<td>TP=2<td>off<td>5.1 tok/s
+<tr><td>1.1.6<td>6-bit (IQ6R)<td>i8<td>256K<td>TP=2<td>off<td>5.0 tok/s
+<tr><td>1.1.7<td>8-bit (IQ8R)<td>i8<td>256K<td>TP=2<td>off<td>4.8 tok/s
+<tr><td>1.2.1<td rowspan="9">llama.cpp (Vulkan)<td>8-bit (Q8_0)<td>f16 (default)<td>96K total (3K per slot x 32)<td>layer split<td>off<td>136.9 tok/s
+<tr><td>1.2.2<td>8-bit (Q8_0)<td>f16 (default)<td>32K total (8K per slot x 4)<td>layer split<td>off<td>57.5 tok/s
+<tr><td>1.2.3<td>8-bit (Q8_0)<td>f16 (default)<td>32K total (8K per slot x 4)<td>layer split<td>MTP<td>70.8 tok/s
+<tr><td>1.2.4<td>4-bit (Q4_K_M)<td>q8_0<td>256K<td>layer split<td>off<td>2.8 tok/s
+<tr><td>1.2.5<td>4-bit (Q4_K_M)<td>q4_0<td>256K<td>layer split<td>off<td>1.8 tok/s
+<tr><td>1.2.6<td>6-bit (Q6_K)<td>q8_0<td>256K<td>layer split<td>off<td>2.5 tok/s
+<tr><td>1.2.7<td>6-bit (Q6_K)<td>q4_0<td>256K<td>layer split<td>off<td>1.6 tok/s
+<tr><td>1.2.8<td>8-bit (Q8_0)<td>q8_0<td>256K<td>layer split<td>off<td>2.7 tok/s
+<tr><td>1.2.9<td>8-bit (Q8_0)<td>q4_0<td>256K<td>layer split<td>off<td>1.8 tok/s
+<tr><td>1.3.1<td rowspan="9">llama.cpp (ROCm)<td>8-bit (Q8_0)<td>f16 (default)<td>96K total (3K per slot x 32)<td>layer split<td>off<td>210.6 tok/s
+<tr><td>1.3.2<td>8-bit (Q8_0)<td>f16 (default)<td>32K total (8K per slot x 4)<td>layer split<td>off<td>63.2 tok/s
+<tr><td>1.3.3<td>8-bit (Q8_0)<td>f16 (default)<td>32K total (8K per slot x 4)<td>layer split<td>MTP<td>78.5 tok/s
+<tr><td>1.3.4<td>4-bit (Q4_K_M)<td>q8_0<td>256K<td>layer split<td>off<td>3.2 tok/s
+<tr><td>1.3.5<td>4-bit (Q4_K_M)<td>q4_0<td>256K<td>layer split<td>off<td>2.8 tok/s
+<tr><td>1.3.6<td>6-bit (Q6_K)<td>q8_0<td>256K<td>layer split<td>off<td>2.3 tok/s
+<tr><td>1.3.7<td>6-bit (Q6_K)<td>q4_0<td>256K<td>layer split<td>off<td>2.0 tok/s
+<tr><td>1.3.8<td>8-bit (Q8_0)<td>q8_0<td>256K<td>layer split<td>off<td>3.2 tok/s
+<tr><td>1.3.9<td>8-bit (Q8_0)<td>q4_0<td>256K<td>layer split<td>off<td>2.9 tok/s
+<tr><td>1.4.1<td rowspan="5">vLLM<td>8-bit (FP8)<td>fp8<td>32K<td>TP=2<td>off<td>414.0 tok/s
+<tr><td>1.4.2<td>8-bit (FP8)<td>fp8<td>64K<td>TP=2<td>MTP<td>173.4 tok/s
+<tr><td>1.4.3<td>8-bit (FP8)<td>fp8<td>64K<td>TP=2<td>off<td>103.9 tok/s
+<tr><td>1.4.4<td>4-bit (INT4)<td>fp8<td>256K<td>TP=2<td>off<td>3.1 tok/s
+<tr><td>1.4.6<td>8-bit (FP8)<td>fp8<td>256K<td>TP=2<td>off<td>3.4 tok/s
+<tr><td>1.6.1<td rowspan="7">Radiance <span class="tag">experimental</span><td>8-bit (IQ8R)<td><td>32K<td>TP=2<td>DFlash<td>485.0 tok/s
+<tr><td>1.6.2<td>8-bit (IQ8R)<td><td>32K<td>TP=2<td>off<td>491.6 tok/s
+<tr><td>1.6.3<td>8-bit (IQ8R)<td><td>200K<td>TP=2<td>DFlash<td>282.5 tok/s
+<tr><td>1.6.4<td>8-bit (IQ8R)<td><td>200K<td>TP=2<td>off<td>153.3 tok/s
+<tr><td>1.6.5<td>4-bit (IQ4R)<td>i8<td>256K<td>TP=2<td>off<td>5.1 tok/s
+<tr><td>1.6.6<td>6-bit (IQ6R)<td>i8<td>256K<td>TP=2<td>off<td>5.0 tok/s
+<tr><td>1.6.7<td>8-bit (IQ8R)<td>i8<td>256K<td>TP=2<td>off<td>4.8 tok/s
+<tr><td>2.1.1<td rowspan="7">Radiance<td>8-bit (IQ8R)<td>i8<td>32K<td>TP=2<td>DFlash2<td>1097.7 tok/s
+<tr><td>2.1.2<td>8-bit (IQ8R)<td>i8<td>32K<td>TP=2<td>off<td>973.3 tok/s
+<tr><td>2.1.3<td>8-bit (IQ8R)<td>i8<td>200K<td>TP=2<td>DFlash2<td>494.3 tok/s
+<tr><td>2.1.4<td>8-bit (IQ8R)<td>i8<td>200K<td>TP=2<td>off<td>410.5 tok/s
+<tr><td>2.1.5<td>4-bit (IQ4R)<td>i8<td>1M<td>TP=2<td>off<td>5.0 tok/s
+<tr><td>2.1.6<td>6-bit (IQ6R)<td>i8<td>1M<td>TP=2<td>off<td>4.9 tok/s
+<tr><td>2.1.7<td>8-bit (IQ8R)<td>i8<td>1M<td>TP=2<td>off<td>5.0 tok/s
+<tr><td>2.2.1<td rowspan="13">llama.cpp (Vulkan)<td>4-bit (Q4_K_M)<td>f16 (default)<td>96K total (3K per slot x 32)<td>layer split<td>MTP<td>204.8 tok/s
+<tr><td>2.2.2<td>4-bit (Q4_K_M)<td>f16 (default)<td>96K total (3K per slot x 32)<td>layer split<td>off<td>215.0 tok/s
+<tr><td>2.2.3<td>4-bit (Q4_K_M)<td>f16 (default)<td>32K total (8K per slot x 4)<td>layer split<td>MTP<td>117.7 tok/s
+<tr><td>2.2.4<td>4-bit (Q4_K_M)<td>f16 (default)<td>32K total (8K per slot x 4)<td>layer split<td>off<td>138.7 tok/s
+<tr><td>2.2.5<td>8-bit (Q8_0)<td>f16 (default)<td>96K total (3K per slot x 32)<td>layer split<td>MTP<td>211.8 tok/s
+<tr><td>2.2.6<td>8-bit (Q8_0)<td>f16 (default)<td>96K total (3K per slot x 32)<td>layer split<td>off<td>233.4 tok/s
+<tr><td>2.2.7<td>8-bit (Q8_0)<td>f16 (default)<td>32K total (8K per slot x 4)<td>layer split<td>MTP<td>114.9 tok/s
+<tr><td>2.2.8<td>8-bit (Q8_0)<td>f16 (default)<td>32K total (8K per slot x 4)<td>layer split<td>off<td>116.6 tok/s
+<tr><td>2.2.9<td>4-bit (Q4_K_M)<td>q8_0<td>1M<td>layer split<td>off<td>1.3 tok/s
+<tr><td>2.2.10<td>4-bit (Q4_K_M)<td>q4_0<td>1M<td>layer split<td>off<td>0.6 tok/s
+<tr><td>2.2.11<td>6-bit (Q6_K)<td>q8_0<td>1M<td>layer split<td>off<td>1.2 tok/s
+<tr><td>2.2.12<td>6-bit (Q6_K)<td>q4_0<td>1M<td>layer split<td>off<td>0.3 tok/s
+<tr><td>2.2.13<td>8-bit (Q8_0)<td>q8_0<td>1M<td>layer split<td>off<td>0.6 tok/s
+<tr><td>2.3.1<td rowspan="11">llama.cpp (ROCm)<td>4-bit (Q4_K_M)<td>f16 (default)<td>96K total (3K per slot x 32)<td>layer split<td>MTP<td>342.4 tok/s
+<tr><td>2.3.2<td>4-bit (Q4_K_M)<td>f16 (default)<td>96K total (3K per slot x 32)<td>layer split<td>off<td>344.0 tok/s
+<tr><td>2.3.3<td>4-bit (Q4_K_M)<td>f16 (default)<td>32K total (8K per slot x 4)<td>layer split<td>MTP<td>147.8 tok/s
+<tr><td>2.3.4<td>4-bit (Q4_K_M)<td>f16 (default)<td>32K total (8K per slot x 4)<td>layer split<td>off<td>141.3 tok/s
+<tr><td>2.3.5<td>8-bit (Q8_0)<td>f16 (default)<td>96K total (3K per slot x 32)<td>layer split<td>MTP<td>315.5 tok/s
+<tr><td>2.3.6<td>8-bit (Q8_0)<td>f16 (default)<td>96K total (3K per slot x 32)<td>layer split<td>off<td>308.6 tok/s
+<tr><td>2.3.7<td>8-bit (Q8_0)<td>f16 (default)<td>32K total (8K per slot x 4)<td>layer split<td>MTP<td>138.1 tok/s
+<tr><td>2.3.8<td>8-bit (Q8_0)<td>f16 (default)<td>32K total (8K per slot x 4)<td>layer split<td>off<td>131.6 tok/s
+<tr><td>2.3.9<td>4-bit (Q4_K_M)<td>q8_0<td>1M<td>layer split<td>off<td>1.1 tok/s
+<tr><td>2.3.10<td>4-bit (Q4_K_M)<td>q4_0<td>1M<td>layer split<td>off<td>
+<tr><td>2.3.11<td>6-bit (Q6_K)<td>q8_0<td>1M<td>layer split<td>off<td>
+<tr><td>2.6.1<td rowspan="7">Radiance <span class="tag">experimental</span><td>8-bit (IQ8R)<td><td>32K<td>TP=2<td>DFlash2<td>1100.8 tok/s
+<tr><td>2.6.2<td>8-bit (IQ8R)<td><td>32K<td>TP=2<td>off<td>967.9 tok/s
+<tr><td>2.6.3<td>8-bit (IQ8R)<td><td>200K<td>TP=2<td>DFlash2<td>531.3 tok/s
+<tr><td>2.6.4<td>8-bit (IQ8R)<td><td>200K<td>TP=2<td>off<td>446.0 tok/s
+<tr><td>2.6.5<td>4-bit (IQ4R)<td>i8<td>1M<td>TP=2<td>off<td>5.0 tok/s
+<tr><td>2.6.6<td>6-bit (IQ6R)<td>i8<td>1M<td>TP=2<td>off<td>4.9 tok/s
+<tr><td>2.6.7<td>8-bit (IQ8R)<td>i8<td>1M<td>TP=2<td>off<td>5.0 tok/s
+<tr><td>3.1.1<td rowspan="5">Radiance<td>4-bit (IQ4R)<td>i8<td>200K<td>one copy per GPU<td>on<td>909.3 answer tok/s
+<tr><td>3.1.2<td>4-bit (IQ4R)<td>i8<td>200K<td>one copy per GPU<td>off<td>690.2 answer tok/s
+<tr><td>3.1.3<td>4-bit (IQ4R)<td>i8<td>200K<td>TP=2<td>on<td>374.5 answer tok/s
+<tr><td>3.1.4<td>4-bit (IQ4R)<td>i8<td>200K<td>TP=2<td>off<td>298.9 answer tok/s
+<tr><td>3.1.5<td>4-bit (IQ4R)<td>i8<td>1M<td>TP=2<td>off<td>1.8 answer tok/s
+<tr><td>3.2.1<td rowspan="6">llama.cpp (Vulkan)<td>4-bit (IQ4_NL)<td>f16 (default)<td>64K total (4K per slot x 16)<td>one copy per GPU<td>DSpark<td>242.5 tok/s
+<tr><td>3.2.2<td>4-bit (IQ4_NL)<td>f16 (default)<td>64K total (4K per slot x 16)<td>one copy per GPU<td>off<td>337.5 tok/s
+<tr><td>3.2.3<td>4-bit (IQ4_NL)<td>f16 (default)<td>32K total (8K per slot x 4)<td>single GPU<td>DSpark<td>83.1 tok/s
+<tr><td>3.2.4<td>4-bit (IQ4_NL)<td>f16 (default)<td>32K total (8K per slot x 4)<td>single GPU<td>off<td>112.1 tok/s
+<tr><td>3.2.5<td>4-bit (IQ4_NL)<td>f16 (default)<td>32K total (8K per slot x 4)<td>single GPU<td>DFlash2<td>91.8 tok/s
+<tr><td>3.2.6<td>4-bit (IQ4_NL)<td>f16 (default)<td>32K total (8K per slot x 4)<td>single GPU<td>off<td>112.3 tok/s
+<tr><td>3.3.1<td rowspan="6">llama.cpp (ROCm)<td>4-bit (IQ4_NL)<td>f16 (default)<td>32K<td>one copy per GPU<td>DSpark<td>85.7 tok/s
+<tr><td>3.3.2<td>4-bit (IQ4_NL)<td>f16 (default)<td>32K<td>one copy per GPU<td>off<td>87.5 tok/s
+<tr><td>3.3.3<td>4-bit (IQ4_NL)<td>f16 (default)<td>32K<td>single GPU<td>DSpark<td>39.2 tok/s
+<tr><td>3.3.4<td>4-bit (IQ4_NL)<td>f16 (default)<td>32K<td>single GPU<td>off<td>44.8 tok/s
+<tr><td>3.3.5<td>4-bit (IQ4_NL)<td>f16 (default)<td>32K<td>single GPU<td>DFlash2<td>39.5 tok/s
+<tr><td>3.3.6<td>4-bit (IQ4_NL)<td>f16 (default)<td>32K<td>single GPU<td>off<td>44.6 tok/s
+<tr><td>3.6.1<td rowspan="5">Radiance <span class="tag">experimental</span><td>4-bit (IQ4R)<td><td>200K<td>one copy per GPU<td>on<td>915.0 answer tok/s
+<tr><td>3.6.2<td>4-bit (IQ4R)<td><td>200K<td>one copy per GPU<td>off<td>688.9 answer tok/s
+<tr><td>3.6.3<td>4-bit (IQ4R)<td><td>200K<td>TP=2<td>on<td>368.0 answer tok/s
+<tr><td>3.6.4<td>4-bit (IQ4R)<td><td>200K<td>TP=2<td>off<td>297.2 answer tok/s
+<tr><td>3.6.5<td>4-bit (IQ4R)<td>i8<td>1M<td>TP=2<td>off<td>1.8 answer tok/s
+</tbody></table></div></details><details><summary>Not tested</summary><p>19 setups unsupported on this hardware, 9 parked (not maintained), 2 failed to run; details in report.html.</p></details><details><summary>Glossary</summary><dl><dt>tok/s</dt><dd>tokens per second. A token is a word piece; about three quarters of a word.</dd><dt>TTFT</dt><dd>time to first token: how long you wait before the answer starts.</dd><dt>Prefill</dt><dd>how fast the engine reads the prompt, in prompt tokens per second.</dd><dt>Decode</dt><dd>how fast the answer is written after the first token, per user.</dd><dt>Concurrency</dt><dd>how many users (requests) are served at the same time.</dd><dt>KV cache dtype</dt><dd>number format of the attention memory; smaller formats leave room for longer context.</dd><dt>Quant</dt><dd>how far the model weights are compressed, for example 8-bit or 4-bit.</dd><dt>Spec decoding</dt><dd>speculative decoding: a small draft guesses ahead and the big model checks it, which can speed up writing.</dd><dt>Within noise</dt><dd>the gap is smaller than the test can resolve, so it may be chance.</dd><dt>n</dt><dd>how many questions or problems a score is based on.</dd></dl></details>
+</main>
 </body>
 </html>
